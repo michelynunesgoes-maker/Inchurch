@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Levantamento de Churn — inChurch</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Sora:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0f11;
+    --surface: #18181c;
+    --surface2: #222228;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --accent: #6c63ff;
+    --accent2: #ff6b6b;
+    --accent3: #43e97b;
+    --accent4: #f7971e;
+    --text: #f0eeff;
+    --muted: #8b8a9e;
+    --dim: #55546a;
+    --mono: 'DM Mono', monospace;
+    --sans: 'Sora', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* HEADER */
+  .header {
+    padding: 48px 40px 32px;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+    overflow: hidden;
+  }
+  .header::before {
+    content: '';
+    position: absolute;
+    top: -80px; left: -60px;
+    width: 320px; height: 320px;
+    background: radial-gradient(circle, rgba(108,99,255,0.15) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .header-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .brand-dot {
+    width: 8px; height: 8px;
+    background: var(--accent);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%,100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+  }
+  .brand-name {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+  h1 {
+    font-size: 32px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    margin-bottom: 8px;
+  }
+  h1 span { color: var(--accent); }
+  .subtitle {
+    font-size: 13px;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+  .gen-date {
+    font-size: 11px;
+    color: var(--dim);
+    font-family: var(--mono);
+    text-align: right;
+    padding-top: 4px;
+  }
+
+  /* METRICS */
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 1px;
+    background: var(--border);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+  .metric {
+    background: var(--surface);
+    padding: 24px 28px;
+    transition: background 0.2s;
+  }
+  .metric:hover { background: var(--surface2); }
+  .metric-label {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--dim);
+    font-family: var(--mono);
+    margin-bottom: 8px;
+  }
+  .metric-value {
+    font-size: 36px;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1;
+  }
+  .metric-sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 4px;
+    font-family: var(--mono);
+  }
+  .c-purple { color: var(--accent); }
+  .c-red { color: var(--accent2); }
+  .c-green { color: var(--accent3); }
+  .c-amber { color: var(--accent4); }
+
+  /* CHARTS */
+  .charts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    background: var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+  @media (max-width: 700px) { .charts { grid-template-columns: 1fr; } }
+  .chart-box {
+    background: var(--surface);
+    padding: 28px 32px;
+  }
+  .chart-title {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--dim);
+    font-family: var(--mono);
+    margin-bottom: 20px;
+  }
+  .bar-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .bar-label {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: var(--mono);
+    width: 130px;
+    flex-shrink: 0;
+    text-align: right;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .bar-track {
+    flex: 1;
+    background: rgba(255,255,255,0.05);
+    border-radius: 2px;
+    height: 18px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    display: flex;
+    align-items: center;
+    padding-left: 8px;
+    font-size: 10px;
+    font-family: var(--mono);
+    font-weight: 500;
+    transition: width 0.6s cubic-bezier(.4,0,.2,1);
+    white-space: nowrap;
+  }
+
+  /* CONTROLS */
+  .controls {
+    padding: 20px 40px;
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    align-items: center;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .search-wrap {
+    position: relative;
+    flex: 1;
+    min-width: 200px;
+  }
+  .search-icon {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--dim);
+    font-size: 13px;
+    pointer-events: none;
+  }
+  input[type="text"] {
+    width: 100%;
+    padding: 9px 12px 9px 34px;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 6px;
+    color: var(--text);
+    font-size: 13px;
+    font-family: var(--sans);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  input[type="text"]:focus { border-color: var(--accent); }
+  input[type="text"]::placeholder { color: var(--dim); }
+  select {
+    padding: 9px 32px 9px 12px;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 6px;
+    color: var(--text);
+    font-size: 12px;
+    font-family: var(--mono);
+    outline: none;
+    cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%2355546a'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    transition: border-color 0.2s;
+  }
+  select:focus { border-color: var(--accent); }
+  select option { background: #222; }
+  .count-badge {
+    font-size: 11px;
+    font-family: var(--mono);
+    color: var(--dim);
+    margin-left: auto;
+    white-space: nowrap;
+  }
+
+  /* TABLE */
+  .table-wrap {
+    overflow-x: auto;
+    padding: 0 40px 40px;
+    margin-top: 1px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+  thead tr {
+    border-bottom: 1px solid var(--border2);
+  }
+  th {
+    padding: 14px 12px;
+    text-align: left;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--dim);
+    font-family: var(--mono);
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    transition: color 0.2s;
+  }
+  th:hover { color: var(--muted); }
+  th.sorted { color: var(--accent); }
+  th .sort-arrow { margin-left: 4px; opacity: 0.6; }
+  td {
+    padding: 12px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+    color: var(--muted);
+    max-width: 240px;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--surface2); }
+  .church-name {
+    color: var(--text);
+    font-weight: 500;
+    font-size: 12.5px;
+    display: block;
+  }
+  .church-name a {
+    color: var(--text);
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+  .church-name a:hover { color: var(--accent); }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    font-size: 10px;
+    font-family: var(--mono);
+    font-weight: 500;
+    padding: 3px 8px;
+    border-radius: 3px;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+  }
+  .badge-inbound { background: rgba(108,99,255,0.15); color: #a89dff; border: 1px solid rgba(108,99,255,0.3); }
+  .badge-field { background: rgba(67,233,123,0.1); color: #43e97b; border: 1px solid rgba(67,233,123,0.25); }
+  .badge-loja { background: rgba(247,151,30,0.1); color: #f7971e; border: 1px solid rgba(247,151,30,0.25); }
+  .reason-tag {
+    display: inline-block;
+    font-size: 10px;
+    font-family: var(--mono);
+    padding: 2px 7px;
+    border-radius: 3px;
+    margin-bottom: 4px;
+  }
+  .rt-fin { background: rgba(255,107,107,0.12); color: #ff9d9d; }
+  .rt-ret { background: rgba(247,151,30,0.12); color: #f7971e; }
+  .rt-conc { background: rgba(108,99,255,0.12); color: #a89dff; }
+  .rt-dec { background: rgba(67,233,123,0.1); color: #43e97b; }
+  .rt-dis { background: rgba(255,255,255,0.06); color: var(--muted); }
+  .rt-out { background: rgba(255,255,255,0.04); color: var(--dim); }
+  .date-cell { font-family: var(--mono); font-size: 11px; }
+
+  /* PAGINATION */
+  .pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 24px 40px;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .pag-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 7px 16px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .pag-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .pag-btn:disabled { opacity: 0.3; cursor: default; }
+  .pag-info { font-size: 11px; font-family: var(--mono); color: var(--dim); padding: 0 12px; }
+
+  /* FOOTER */
+  .footer {
+    padding: 24px 40px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .footer-note { font-size: 11px; font-family: var(--mono); color: var(--dim); }
+  .total-badge {
+    font-size: 11px;
+    font-family: var(--mono);
+    color: var(--accent);
+    background: rgba(108,99,255,0.1);
+    border: 1px solid rgba(108,99,255,0.2);
+    padding: 4px 12px;
+    border-radius: 4px;
+  }
+
+  .empty { text-align: center; padding: 48px; color: var(--dim); font-family: var(--mono); font-size: 13px; }
+
+  @media (max-width: 700px) {
+    .header, .controls, .table-wrap, .footer { padding-left: 20px; padding-right: 20px; }
+    h1 { font-size: 24px; }
+    .metric-value { font-size: 28px; }
+    .chart-box { padding: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="brand">
+    <div class="brand-dot"></div>
+    <span class="brand-name">inChurch · CRM HubSpot</span>
+  </div>
+  <div class="header-top">
+    <div>
+      <h1>Levantamento de <span>Churn</span><br>e Pedidos Perdidos</h1>
+      <p class="subtitle">// negócios com status "negócio perdido" · todos os pipelines</p>
+    </div>
+    <div class="gen-date" id="gen-date"></div>
+  </div>
+</div>
+
+<div class="metrics" id="metrics"></div>
+
+<div class="charts">
+  <div class="chart-box">
+    <div class="chart-title">// negócios perdidos por vendedor</div>
+    <div id="chart-vendedor"></div>
+  </div>
+  <div class="chart-box">
+    <div class="chart-title">// categorias de motivo de perda</div>
+    <div id="chart-motivo"></div>
+  </div>
+</div>
+
+<div class="controls">
+  <div class="search-wrap">
+    <span class="search-icon">⌕</span>
+    <input type="text" id="search" placeholder="Buscar por nome da igreja...">
+  </div>
+  <select id="fil-pipeline"><option value="">Todos os pipelines</option></select>
+  <select id="fil-vendedor"><option value="">Todos os vendedores</option></select>
+  <select id="fil-motivo"><option value="">Todos os motivos</option></select>
+  <span class="count-badge" id="count-badge"></span>
+</div>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th data-col="name">Igreja / Lead <span class="sort-arrow">↕</span></th>
+        <th data-col="owner">Vendedor <span class="sort-arrow">↕</span></th>
+        <th data-col="pipeline">Pipeline <span class="sort-arrow">↕</span></th>
+        <th data-col="source">Fonte <span class="sort-arrow">↕</span></th>
+        <th data-col="created">Criado em <span class="sort-arrow">↕</span></th>
+        <th data-col="closed">Fechado em <span class="sort-arrow">↕</span></th>
+        <th data-col="reason">Motivo da perda</th>
+      </tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+  <div class="empty" id="empty" style="display:none">Nenhum resultado encontrado.</div>
+</div>
+
+<div class="pagination">
+  <button class="pag-btn" id="btn-first">«</button>
+  <button class="pag-btn" id="btn-prev">‹ Anterior</button>
+  <span class="pag-info" id="pag-info"></span>
+  <button class="pag-btn" id="btn-next">Próxima ›</button>
+  <button class="pag-btn" id="btn-last">»</button>
+</div>
+
+<div class="footer">
+  <span class="footer-note">Dados extraídos via HubSpot CRM · os 200 registros mais recentes desta busca</span>
+  <span class="total-badge">Total no CRM: 1.457 negócios perdidos</span>
+</div>
+
+<script>
+const ownerMap = {"636459123":"Inbound","636594463":"Field Sales","790861228":"Loja Inteligente"};
+const ownerNames = {"75550255":"Salomão","76376742":"Fabiano Lomar","76376791":"Rodrigo de Paula","76832427":"Davi Machado","76832428":"Rodrigo Soares","77596122":"Richard Reis","77596429":"Rafael Stecca","77905471":"Nathalia Lopes","77930720":"Jonas Manhães","78211953":"Igor Santos","78308163":"Bruna Cunha","78706027":"Priscila Oliveira","80750434":"Isabelly Vieira","81294030":"Eduardo Patente","81398273":"Caroline Martins","81628459":"Mateus Lopes","81692012":"Igor Oliveira","82370824":"Leandra Costa","83183707":"Michely Nunes","83700386":"Sucesso das Igrejas","84329999":"Marcia Oliveira","84661684":"Mauro Godoy","85569975":"Lucas Gaspar","86061663":"Thaissa Candella","87124800":"Maria Laura Zanini","88093731":"Fernanda Gomes","88093732":"Nathan Rodrigues","88358627":"Francyelle Egg","89009411":"Ana Costa","89931616":"Esther Finotti","90299439":"Thaise Klentzuk","278574810":"Michelle Brito","316372921":"Thamara Espindola","546590105":"Gabriella Duarte","575116692":"Pedro Henrique Souza","647775635":"Lucas Tesch","738866172":"Marina Machado","755242637":"Igor Firmino","887242505":"Noemi Garcia","970530315":"Gabriel Knust","1217302235":"Lívia Siqueira","1235007079":"João Gabriel Soares","1372450856":"Raphael Loera","1391735918":"Hannibal Ferreira","1514631054":"Felipe Teixeira","1852825708":"Salomão"};
+const sourceMap = {"ORGANIC_SEARCH":"Busca orgânica","PAID_SEARCH":"Busca paga","EMAIL_MARKETING":"E-mail","SOCIAL_MEDIA":"Social orgânico","REFERRALS":"Indicação","OTHER_CAMPAIGNS":"Outras campanhas","DIRECT_TRAFFIC":"Tráfego direto","OFFLINE":"Offline","PAID_SOCIAL":"Social pago","AI_REFERRALS":"IA"};
+
+const raw = [{"id":"59140760465","name":"Igreja evangélica assembleia de Deus ministério Brasas de Campos","pipeline":"636459123","owner":"1852825708","source":"OFFLINE","created":"2026-04-13","closed":"2026-04-27","reason":"Lead entendeu que está sem condições financeiras"},{"id":"58648616502","name":"Igreja Batista Vida Nova","pipeline":"636459123","owner":"647775635","source":"DIRECT_TRAFFIC","created":"2026-04-01","closed":"2026-04-24","reason":"Em obra"},{"id":"57964125348","name":"Igreja Crista Palavra Viva","pipeline":"636459123","owner":"647775635","source":"OTHER_CAMPAIGNS","created":"2026-03-11","closed":"2026-04-24","reason":"—"},{"id":"59275605284","name":"ICCLA","pipeline":"636459123","owner":"575116692","source":"OFFLINE","created":"2026-04-17","closed":"2026-04-22","reason":"Pastor de férias, retorno em maio"},{"id":"58474732117","name":"Ministério Plenitude","pipeline":"636594463","owner":"76376742","source":"SOCIAL_MEDIA","created":"2026-03-27","closed":"2026-04-22","reason":"—"},{"id":"58062444822","name":"Ministério ICCM","pipeline":"636459123","owner":"647775635","source":"OFFLINE","created":"2026-03-17","closed":"2026-04-22","reason":"—"},{"id":"59226556550","name":"Igreja Batista Sião","pipeline":"636459123","owner":"575116692","source":"OTHER_CAMPAIGNS","created":"2026-04-16","closed":"2026-04-20","reason":"Já tem app, usa Eklesia"},{"id":"55429507925","name":"Igreja Videira Três Marias","pipeline":"636459123","owner":"647775635","source":"DIRECT_TRAFFIC","created":"2026-02-03","closed":"2026-04-16","reason":"—"},{"id":"58999105035","name":"Igreja presbiteriana Manancial","pipeline":"636459123","owner":"647775635","source":"OFFLINE","created":"2026-04-08","closed":"2026-04-16","reason":"—"},{"id":"58152952141","name":"IIGD","pipeline":"636459123","owner":"575116692","source":"DIRECT_TRAFFIC","created":"2026-03-18","closed":"2026-04-15","reason":"Sem poder de decisão"},{"id":"57980045993","name":"Igreja Batista Nova Jerusalém","pipeline":"636459123","owner":"575116692","source":"DIRECT_TRAFFIC","created":"2026-03-13","closed":"2026-04-15","reason":"Sem autonomia para aprovar projetos"},{"id":"57896572826","name":"Cruz","pipeline":"636459123","owner":"575116692","source":"OTHER_CAMPAIGNS","created":"2026-03-10","closed":"2026-04-15","reason":"Sem poder de decisão sobre o projeto"},{"id":"57816757529","name":"Segunda Igreja Batista em Unamar","pipeline":"636459123","owner":"575116692","source":"OFFLINE","created":"2026-03-09","closed":"2026-04-15","reason":"—"},{"id":"57567730580","name":"Ministério Monte Sião","pipeline":"636459123","owner":"575116692","source":"DIRECT_TRAFFIC","created":"2026-03-05","closed":"2026-04-15","reason":"Pastores pesquisando plataformas sem direção"},{"id":"57492485498","name":"Igreja Presbiteriana Independente de Cornélio Procópio","pipeline":"636459123","owner":"575116692","source":"OTHER_CAMPAIGNS","created":"2026-03-03","closed":"2026-04-15","reason":"Fechou com plataforma mais barata"},{"id":"57207124759","name":"Igreja Batista Kadoshi","pipeline":"636459123","owner":"575116692","source":"OTHER_CAMPAIGNS","created":"2026-02-27","closed":"2026-04-15","reason":"Igreja pequena, não consegue pagar mensalidade"},{"id":"56954506566","name":"Templo da Glória e Renovo de Deus","pipeline":"636459123","owner":"575116692","source":"DIRECT_TRAFFIC","created":"2026-02-24","closed":"2026-04-15","reason":"Sem poder de apresentar ao conselho"},{"id":"58479601039","name":"Igreja Batista Ebenezer","pipeline":"636594463","owner":"76376742","source":"","created":"2026-03-27","closed":"2026-04-14","reason":"—"},{"id":"58221794919","name":"Igreja Reino e Justiça","pipeline":"636459123","owner":"647775635","source":"DIRECT_TRAFFIC","created":"2026-03-20","closed":"2026-04-14","reason":"—"},{"id":"54341746232","name":"Catedral da Vitória Church","pipeline":"636459123","owner":"647775635","source":"OTHER_CAMPAIGNS","created":"2026-01-22","closed":"2026-04-14","reason":"—"},{"id":"58250111522","name":"IASD Central de Caxias","pipeline":"636459123","owner":"647775635","source":"DIRECT_TRAFFIC","created":"2026-03-23","closed":"2026-04-14","reason":"—"},{"id":"57857431840","name":"A Casa Church Ribeirão Preto","pipeline":"636459123","owner":"647775635","source":"OFFLINE","created":"2026-03-10","closed":"2026-04-14","reason":"—"},{"id":"58053941785","name":"Poiema","pipeline":"636459123","owner":"647775635","source":"OFFLINE","created":"2026-03-17","closed":"2026-04-14","reason":"Problema no passado como cliente"},{"id":"58056257029","name":"Igreja Ceifa","pipeline":"636459123","owner":"647775635","source":"DIRECT_TRAFFIC","created":"2026-03-17","closed":"2026-04-14","reason":"—"},{"id":"54276173337","name":"Ministério Apascentar","pipeline":"636459123","owner":"647775635","source":"OTHER_CAMPAIGNS","created":"2026-01-21","closed":"2026-04-14","reason":"Pastor teve problema com a inChurch"},{"id":"55410401181","name":"AD Natal","pipeline":"636459123","owner":"647775635","source":"DIRECT_TRAFFIC","created":"2026-02-02","closed":"2026-04-14","reason":"Pastor não responde"},{"id":"58261792052","name":"Igreja Batista Calvário","pipeline":"636459123","owner":"575116692","source":"DIRECT_TRAFFIC","created":"2026-03-23","closed":"2026-04-13","reason":"—"},{"id":"58880125742","name":"Igreja Batista do Caminho","pipeline":"636459123","owner":"575116692","source":"DIRECT_TRAFFIC","created":"2026-04-06","closed":"2026-04-13","reason":"Apenas fazendo orçamento de plataformas"},{"id":"58921792607","name":"Ramo Church","pipeline":"636459123","owner":"575116692","source":"OFFLINE","created":"2026-04-07","closed":"2026-04-10","reason":"Já trabalha com outro sistema"},{"id":"56043265589","name":"Batista da Esperança","pipeline":"636459123","owner":"575116692","source":"OTHER_CAMPAIGNS","created":"2026-02-12","closed":"2026-04-10","reason":"—"},{"id":"55665396741","name":"Assembleia de Deus","pipeline":"636459123","owner":"575116692","source":"DIRECT_TRAFFIC","created":"2026-02-06","closed":"2026-04-10","reason":"É membro da igreja"},{"id":"55565678696","name":"Primeira Igreja Batista de Nova Odessa","pipeline":"636459123","owner":"575116692","source":"OTHER_CAMPAIGNS","created":"2026-02-04","closed":"2026-04-10","reason":"—"},{"id":"55506817401","name":"IEQB Church","pipeline":"636459123","owner":"575116692","source":"DIRECT_TRAFFIC","created":"2026-02-04","closed":"2026-04-10","reason":"—"},{"id":"58717932897","name":"Igreja Assembleia de Deus Anápolis Setor 8","pipeline":"636459123","owner":"647775635","source":"DIRECT_TRAFFIC","created":"2026-04-02","closed":"2026-04-10","reason":"—"},{"id":"52413122140","name":"AD Pouso Alegre","pipeline":"636459123","owner":"647775635","source":"DIRECT_TRAFFIC","created":"2025-12-23","closed":"2026-04-10","reason":"—"},{"id":"58638910547","name":"Igreja Apostolica Vinde","pipeline":"636459123","owner":"647775635","source":"OTHER_CAMPAIGNS","created":"2026-04-01","closed":"2026-04-10","reason":"—"},{"id":"57895121733","name":"Igreja Gileade","pipeline":"636459123","owner":"647775635","source":"OFFLINE","created":"2026-03-11","closed":"2026-04-10","reason":"—"},{"id":"58365953332","name":"Comunidade Apostólica Nova Conquista","pipeline":"636459123","owner":"647775635","source":"DIRECT_TRAFFIC","created":"2026-03-25","closed":"2026-04-08","reason":"Lead desengajou sem explicação"},{"id":"58897460777","name":"MSR da Multiplicação","pipeline":"636459123","owner":"575116692","source":"DIRECT_TRAFFIC","created":"2026-04-07","closed":"2026-04-07","reason":"Paga R$50/mês na Eklesia"},{"id":"54596206900","name":"Igreja Batista Nova Vida","pipeline":"636459123","owner":"575116692","source":"OFFLINE","created":"2026-01-26","closed":"2026-04-07","reason":"—"},{"id":"54393362012","name":"Igreja Evangélica de Jesus Cristo","pipeline":"636459123","owner":"575116692","source":"DIRECT_TRAFFIC","created":"2026-01-23","closed":"2026-04-07","reason":"Quer cobrar dízimos compulsoriamente"},{"id":"54342241408","name":"Igreja Refúgio da Graça","pipeline":"636459123","owner":"575116692","source":"OFFLINE","created":"2026-01-22","closed":"2026-04-07","reason":"—"},{"id":"54197206867","name":"Batista Mundial da Fé","pipeline":"636459123","owner":"575116692","source":"OFFLINE","created":"2026-01-19","closed":"2026-04-07","reason":"—"},{"id":"58897836584","name":"Ministérios Arqueiros de Cristo","pipeline":"636459123","owner":"575116692","source":"OFFLINE","created":"2026-04-07","closed":"2026-04-07","reason":"Sem poder de decisão, sem comprometimento"},{"id":"58408459021","name":"Igreja Nova História Em Cristo","pipeline":"636459123","owner":"1852825708","source":"OTHER_CAMPAIGNS","created":"2026-03-26","closed":"2026-04-07","reason":"Queria módulo de células (não incluso no plano)"},{"id":"58210294043","name":"Igreja do Evangelho Quadrangular","pipeline":"636459123","owner":"647775635","source":"DIRECT_TRAFFIC","created":"2026-03-20","closed":"2026-04-06","reason":"—"},{"id":"57045254468","name":"Assembléia de Deus","pipeline":"636459123","owner":"1852825708","source":"OFFLINE","created":"2026-02-25","closed":"2026-04-06","reason":"—"},{"id":"55883301153","name":"SOMOS","pipeline":"636459123","owner":"1852825708","source":"OTHER_CAMPAIGNS","created":"2026-02-10","closed":"2026-04-06","reason":"Sem condições financeiras"},{"id":"57517014960","name":"Assembleia de Deus Malícia","pipeline":"636459123","owner":"1852825708","source":"OTHER_CAMPAIGNS","created":"2026-03-04","closed":"2026-04-06","reason":"Lead não retorna"},{"id":"57880497680","name":"IER - Igreja Evangélica do Rochdale","pipeline":"636459123","owner":"1852825708","source":"DIRECT_TRAFFIC","created":"2026-03-10","closed":"2026-04-06","reason":"Lead sem condições financeiras"},{"id":"58206390617","name":"Igreja Pentecostal IPAD Paulista","pipeline":"636459123","owner":"1852825708","source":"DIRECT_TRAFFIC","created":"2026-03-20","closed":"2026-04-06","reason":"Sem condições financeiras"},{"id":"55594293399","name":"Igreja Evangélica Ministério Expansão da Graça","pipeline":"636459123","owner":"1852825708","source":"OFFLINE","created":"2026-02-05","closed":"2026-04-06","reason":"Vai desenvolver sistema próprio"},{"id":"45028086848","name":"AD Elshadday","pipeline":"636459123","owner":"1852825708","source":"DIRECT_TRAFFIC","created":"2025-10-01","closed":"2026-04-06","reason":"Não responde"},{"id":"56736940186","name":"IDERP","pipeline":"636459123","owner":"1852825708","source":"OFFLINE","created":"2026-02-20","closed":"2026-04-06","reason":"Lead não responde"},{"id":"57449404073","name":"Nazareno Cosmópolis","pipeline":"636459123","owner":"1852825708","source":"DIRECT_TRAFFIC","created":"2026-03-03","closed":"2026-04-06","reason":"Não retorna, pastor não reuniu conselho"},{"id":"57960086020","name":"Batista Restaurar","pipeline":"636459123","owner":"1852825708","source":"OFFLINE","created":"2026-03-11","closed":"2026-04-06","reason":"Lead não responde"},{"id":"58177875855","name":"Cidade Viva","pipeline":"636459123","owner":"1852825708","source":"DIRECT_TRAFFIC","created":"2026-03-19","closed":"2026-04-06","reason":"Não responde"},{"id":"54127233576","name":"Comunidade Uma Nova Vida com Deus","pipeline":"636459123","owner":"575116692","source":"OTHER_CAMPAIGNS","created":"2026-01-19","closed":"2026-03-31","reason":"—"},{"id":"58171961451","name":"Bom Samaritano","pipeline":"636459123","owner":"647775635","source":"OTHER_CAMPAIGNS","created":"2026-03-19","closed":"2026-03-31","reason":"—"},{"id":"58064703382","name":"O Brasil para Cristo - Iapu","pipeline":"636459123","owner":"647775635","source":"DIRECT_TRAFFIC","created":"2026-03-17","closed":"2026-03-30","reason":"—"},{"id":"57556094838","name":"Comunidade da Cruz","pipeline":"636459123","owner":"1852825708","source":"OTHER_CAMPAIGNS","created":"2026-03-05","closed":"2026-03-26","reason":"Sem condições financeiras"},{"id":"57655505669","name":"Silas Oliveira","pipeline":"636459123","owner":"1852825708","source":"OTHER_CAMPAIGNS","created":"2026-03-06","closed":"2026-03-26","reason":"Não retorna"},{"id":"58060570141","name":"Igreja Rhema","pipeline":"636459123","owner":"647775635","source":"DIRECT_TRAFFIC","created":"2026-03-17","closed":"2026-03-25","reason":"CNPJ novo, sem condições financeiras"},{"id":"58178774040","name":"Missão Batista Filadélfia","pipeline":"636459123","owner":"575116692","source":"OFFLINE","created":"2026-03-19","closed":"2026-03-25","reason":"Declinou"},{"id":"58054582912","name":"Igreja Monte do Senhor","pipeline":"636459123","owner":"647775635","source":"OTHER_CAMPAIGNS","created":"2026-03-16","closed":"2026-03-24","reason":"—"},{"id":"56732691638","name":"Igreja DNA","pipeline":"636459123","owner":"647775635","source":"OTHER_CAMPAIGNS","created":"2026-02-20","closed":"2026-03-24","reason":"Decisora não trouxe pastores, achou caro"},{"id":"55833393529","name":"Iglesia Vida Plena","pipeline":"636459123","owner":"1852825708","source":"OFFLINE","created":"2026-02-09","closed":"2026-03-23","reason":"—"},{"id":"56847952648","name":"Amor e Graça","pipeline":"636459123","owner":"1852825708","source":"DIRECT_TRAFFIC","created":"2026-02-23","closed":"2026-03-23","reason":"—"},{"id":"56876504681","name":"Paz Church Contagem","pipeline":"636459123","owner":"1852825708","source":"OFFLINE","created":"2026-02-23","closed":"2026-03-23","reason":"—"},{"id":"57329121459","name":"Simples Comunidade Cristã","pipeline":"636459123","owner":"647775635","source":"DIRECT_TRAFFIC","created":"2026-03-02","closed":"2026-03-23","reason":"Dificuldade financeira, barganhando valores"},{"id":"57477161811","name":"Agnus","pipeline":"636459123","owner":"647775635","source":"DIRECT_TRAFFIC","created":"2026-03-03","closed":"2026-03-23","reason":"Não é decisora, pastor não comprou ideia"},{"id":"57822107765","name":"Primeira Igreja Batista em Vila Sabrina","pipeline":"636459123","owner":"647775635","source":"DIRECT_TRAFFIC","created":"2026-03-09","closed":"2026-03-23","reason":"Preço"},{"id":"56984999532","name":"Igreja Batista em Unamar","pipeline":"636459123","owner":"647775635","source":"OTHER_CAMPAIGNS","created":"2026-02-24","closed":"2026-03-23","reason":"Não retornou qual empresa escolheu"},{"id":"58231150602","name":"Assembleia de Deus Madureira Belágua","pipeline":"636459123","owner":"1852825708","source":"OFFLINE","created":"2026-03-20","closed":"2026-03-23","reason":"—"},{"id":"56934401599","name":"Obpc Samambaia","pipeline":"636459123","owner":"647775635","source":"OFFLINE","created":"2026-02-24","closed":"2026-03-23","reason":"—"},{"id":"57659531320","name":"O Brasil Para Cristo Campo Cambarã","pipeline":"636459123","owner":"647775635","source":"OFFLINE","created":"2026-03-06","closed":"2026-03-19","reason":"Mudou discurso, outras prioridades"},{"id":"56165004199","name":"Igreja do Nazareno Central de Brasília","pipeline":"636459123","owner":"647775635","source":"DIRECT_TRAFFIC","created":"2026-02-12","closed":"2026-03-18","reason":"Sumiu, parou de responder"},{"id":"55393017474","name":"Oceano de Milagres","pipeline":"636459123","owner":"647775635","source":"PAID_SEARCH","created":"2026-02-03","closed":"2026-03-18","reason":"—"},{"id":"56699611458","name":"Igreja do Nazareno de Nova Odessa","pipeline":"636459123","owner":"647775635","source":"PAID_SOCIAL","created":"2026-02-20","closed":"2026-03-18","reason":"Queimou projetor da igreja, sem dinheiro"},{"id":"58071168337","name":"Igreja Batista Monte Tabor","pipeline":"636459123","owner":"575116692","source":"DIRECT_TRAFFIC","created":"2026-03-17","closed":"2026-03-17","reason":"Já é cliente Atos 6, paga valor menor"},{"id":"57902631790","name":"Metodista","pipeline":"636459123","owner":"1852825708","source":"OFFLINE","created":"2026-03-11","closed":"2026-03-17","reason":"Sem urgência"},{"id":"57962832517","name":"Igreja Batista Renovada de Viçosa","pipeline":"636459123","owner":"647775635","source":"OTHER_CAMPAIGNS","created":"2026-03-12","closed":"2026-03-17","reason":"Declinou"},{"id":"55937236606","name":"Assembleia de Deus","pipeline":"636459123","owner":"647775635","source":"DIRECT_TRAFFIC","created":"2026-02-10","closed":"2026-03-12","reason":"Fechou com catedral pelo preço"},{"id":"56145146290","name":"Assembleia de Deus Missionária","pipeline":"636459123","owner":"647775635","source":"OTHER_CAMPAIGNS","created":"2026-02-12","closed":"2026-03-11","reason":"Na zona da mata"},{"id":"54500481632","name":"Assembleia de Deus","pipeline":"636459123","owner":"647775635","source":"OFFLINE","created":"2026-01-26","closed":"2026-03-11","reason":"Sede bloqueando a contratação"},{"id":"57581253759","name":"Comunidade Ide","pipeline":"636459123","owner":"575116692","source":"OFFLINE","created":"2026-03-05","closed":"2026-03-10","reason":"Fechou com sistema próprio"},{"id":"56706730645","name":"Marcela - Receita Emocional","pipeline":"636459123","owner":"575116692","source":"OFFLINE","created":"2026-02-20","closed":"2026-03-06","reason":"Não é igreja — projeto pessoal de palestras"},{"id":"54211133205","name":"Igreja Ágape","pipeline":"636459123","owner":"647775635","source":"ORGANIC_SEARCH","created":"2026-01-19","closed":"2026-03-04","reason":"Sumiu, parou de responder"},{"id":"46557981607","name":"Comunidade Apóstolo Pedro","pipeline":"636459123","owner":"575116692","source":"DIRECT_TRAFFIC","created":"2025-10-21","closed":"2026-03-02","reason":"Financeiro incompleto, custo alto"},{"id":"53395215968","name":"Batista","pipeline":"636459123","owner":"647775635","source":"DIRECT_TRAFFIC","created":"2026-01-07","closed":"2026-02-27","reason":"Entrou via convenção batista"},{"id":"55684429110","name":"AD Amor","pipeline":"636459123","owner":"647775635","source":"OTHER_CAMPAIGNS","created":"2026-02-06","closed":"2026-02-27","reason":"Sumiu"},{"id":"54308952646","name":"RN Cosmos","pipeline":"636459123","owner":"647775635","source":"DIRECT_TRAFFIC","created":"2026-01-21","closed":"2026-02-27","reason":"Declinou"},{"id":"56042894655","name":"Quadrangular","pipeline":"636459123","owner":"647775635","source":"DIRECT_TRAFFIC","created":"2026-02-11","closed":"2026-02-27","reason":"Preço"},{"id":"54648635193","name":"Assembleia de Deus em Valente","pipeline":"636459123","owner":"647775635","source":"DIRECT_TRAFFIC","created":"2026-01-27","closed":"2026-02-27","reason":"Parou de responder, achou muito caro"},{"id":"39830318442","name":"Igreja Batista do Calvário","pipeline":"636594463","owner":"76376742","source":"","created":"2025-07-07","closed":"2026-02-26","reason":"—"},{"id":"39831019672","name":"Igreja Batista Nacional - Corchipo","pipeline":"636594463","owner":"76376742","source":"","created":"2025-07-07","closed":"2026-02-26","reason":"—"},{"id":"36789512962","name":"Fabrício - Semeadores do Evangelho","pipeline":"636594463","owner":"76376742","source":"OFFLINE","created":"2025-05-06","closed":"2026-02-26","reason":"—"},{"id":"36193588548","name":"Jeter - Igreja Família Renovada","pipeline":"636594463","owner":"76376742","source":"OFFLINE","created":"2025-04-24","closed":"2026-02-26","reason":"—"},{"id":"45016481642","name":"Quadrangular Ibirite","pipeline":"636594463","owner":"76376742","source":"OFFLINE","created":"2025-09-30","closed":"2026-02-26","reason":"—"},{"id":"39259173701","name":"Comunidade Cristã Zoe","pipeline":"636594463","owner":"76376742","source":"OFFLINE","created":"2025-06-24","closed":"2026-02-26","reason":"—"},{"id":"51514845219","name":"Igreja ICP PG","pipeline":"636594463","owner":"76376742","source":"OFFLINE","created":"2025-12-11","closed":"2026-02-26","reason":"—"},{"id":"55471916294","name":"Igreja Missionária Paz do Senhor","pipeline":"636459123","owner":"647775635","source":"OTHER_CAMPAIGNS","created":"2026-02-03","closed":"2026-02-25","reason":"—"},{"id":"55745135158","name":"Igreja Somente Cristo","pipeline":"636459123","owner":"647775635","source":"DIRECT_TRAFFIC","created":"2026-02-09","closed":"2026-02-25","reason":"Fechou com Jotiva"},{"id":"54204883344","name":"ICB Saga","pipeline":"636459123","owner":"575116692","source":"OTHER_CAMPAIGNS","created":"2026-01-19","closed":"2026-02-24","reason":"Parou de responder após compromisso de avançar"},{"id":"56618568056","name":"Comunidade Evangélica Refúgio do Altíssimo","pipeline":"636459123","owner":"575116692","source":"DIRECT_TRAFFIC","created":"2026-02-19","closed":"2026-02-23","reason":"Focando em outras atividades"},{"id":"55040998230","name":"Igreja do Caminho","pipeline":"636459123","owner":"647775635","source":"DIRECT_TRAFFIC","created":"2026-01-30","closed":"2026-02-23","reason":"Fazendo obra"},{"id":"56015537808","name":"3ª Presbiteriana Renovada de Cianorte","pipeline":"636459123","owner":"647775635","source":"DIRECT_TRAFFIC","created":"2026-02-12","closed":"2026-02-23","reason":"Em reforma"},{"id":"55053766511","name":"Celeiro","pipeline":"636459123","owner":"1852825708","source":"DIRECT_TRAFFIC","created":"2026-01-30","closed":"2026-02-23","reason":"—"},{"id":"53272750424","name":"COGIC El Eliom","pipeline":"636459123","owner":"647775635","source":"OTHER_CAMPAIGNS","created":"2026-01-06","closed":"2026-02-20","reason":"—"},{"id":"55832031281","name":"IBCentralSJP","pipeline":"636459123","owner":"647775635","source":"OTHER_CAMPAIGNS","created":"2026-02-09","closed":"2026-02-20","reason":"Fechou com Eklesia"},{"id":"53359830843","name":"Comunidade Reino em Rio das Ostras","pipeline":"636459123","owner":"647775635","source":"OFFLINE","created":"2026-01-06","closed":"2026-02-20","reason":"Vai contratar pela sede"},{"id":"54972534120","name":"IPLC - Igreja Presbiteriana Ligada em Cristo","pipeline":"636459123","owner":"647775635","source":"OTHER_CAMPAIGNS","created":"2026-01-28","closed":"2026-02-20","reason":"—"},{"id":"55473947439","name":"Conexão Abba Pai","pipeline":"636459123","owner":"647775635","source":"DIRECT_TRAFFIC","created":"2026-02-04","closed":"2026-02-20","reason":"—"},{"id":"49470846770","name":"Nilson - Igreja Presbiteriana de Coelho da Rocha","pipeline":"636594463","owner":"84661684","source":"OFFLINE","created":"2025-11-18","closed":"2026-02-19","reason":"—"},{"id":"49535007542","name":"Remir - Igreja Presbiteriana da Freguesia","pipeline":"636594463","owner":"84661684","source":"OFFLINE","created":"2025-11-18","closed":"2026-02-19","reason":"—"},{"id":"50590671031","name":"João Batista - Igreja Presbiteriana de Madureira","pipeline":"636594463","owner":"84661684","source":"OFFLINE","created":"2025-11-28","closed":"2026-02-19","reason":"—"},{"id":"49480744568","name":"Carlos Alberto - Igreja Presbiteriana de Irajá","pipeline":"636594463","owner":"84661684","source":"OFFLINE","created":"2025-11-18","closed":"2026-02-19","reason":"—"},{"id":"51434591845","name":"Nelci - Comunidade Holy Fire","pipeline":"636594463","owner":"84661684","source":"OFFLINE","created":"2025-12-08","closed":"2026-02-19","reason":"—"},{"id":"52001568133","name":"Roseval - Igreja Presbiteriana do Mendanha","pipeline":"636594463","owner":"84661684","source":"OFFLINE","created":"2025-12-16","closed":"2026-02-19","reason":"—"},{"id":"53697224330","name":"AD Palavra da Vida","pipeline":"636594463","owner":"84661684","source":"","created":"2026-01-13","closed":"2026-02-19","reason":"—"},{"id":"51499436668","name":"Batista Nova Jerusalém","pipeline":"636459123","owner":"1852825708","source":"PAID_SOCIAL","created":"2025-12-09","closed":"2026-02-19","reason":"Aguardar segundo semestre"},{"id":"51435545415","name":"Igreja Batista Nacional","pipeline":"636459123","owner":"1852825708","source":"OFFLINE","created":"2025-12-08","closed":"2026-02-19","reason":"Financeiramente não saudável"},{"id":"55480665436","name":"Assembleia de Deus Distrito Glória","pipeline":"636459123","owner":"1852825708","source":"OFFLINE","created":"2026-02-04","closed":"2026-02-19","reason":"Demanda alta no momento, não é hora"},{"id":"56037642656","name":"Nova Igreja Batista","pipeline":"636459123","owner":"1852825708","source":"OFFLINE","created":"2026-02-11","closed":"2026-02-19","reason":"Sem condições financeiras"},{"id":"55813662992","name":"Igreja Evangélica Vitória","pipeline":"636459123","owner":"1852825708","source":"OTHER_CAMPAIGNS","created":"2026-02-09","closed":"2026-02-19","reason":"Sem condições financeiras"}];
+
+function classifyReason(r) {
+  if (!r || r === '—') return 'Sem info';
+  const l = r.toLowerCase();
+  if (/financ|caro|custo|dinheiro|obra|reform|sem cond|paga r\$|barata/.test(l)) return 'Financeiro';
+  if (/n[aã]o resp|sumiu|parou|n[aã]o ret|sem retorno/.test(l)) return 'Sem retorno';
+  if (/poder de dec|n[aã]o [eé] dec|sem autonomia|conselho|decisor|pastor n[aã]o comp/.test(l)) return 'Sem decisão';
+  if (/concorr|eklesia|jotiva|atos 6|catedral|sistema pr[oó]p|mais barato|jotiva/.test(l)) return 'Concorrente';
+  if (/declin|n[aã]o [eé] momento|sem urg|outras prior|desengaj|morno/.test(l)) return 'Desinteresse';
+  return 'Outros';
+}
+
+function formatDate(s) {
+  if (!s) return '—';
+  const [y,m,d] = s.split('-');
+  return `${d}/${m}/${y}`;
+}
+
+const reasonClass = {'Financeiro':'rt-fin','Sem retorno':'rt-ret','Concorrente':'rt-conc','Sem decisão':'rt-dec','Desinteresse':'rt-dis','Outros':'rt-out','Sem info':'rt-out'};
+const barColors = {'Financeiro':'#ff6b6b','Sem retorno':'#f7971e','Concorrente':'#6c63ff','Sem decisão':'#43e97b','Desinteresse':'#48cae4','Outros':'#8b8a9e','Sem info':'#55546a'};
+
+let filteredData = [...raw];
+let sortCol = 'closed';
+let sortDir = -1;
+let currentPage = 1;
+const perPage = 25;
+
+// Set date
+document.getElementById('gen-date').innerHTML = `gerado em<br>${new Date().toLocaleDateString('pt-BR', {day:'2-digit',month:'short',year:'numeric'})}`;
+
+// Populate selects
+function populateSelects() {
+  const pipes = [...new Set(raw.map(d=>d.pipeline))];
+  const sel1 = document.getElementById('fil-pipeline');
+  pipes.forEach(p => { const o=document.createElement('option'); o.value=p; o.textContent=ownerMap[p]||p; sel1.append(o); });
+
+  const owners = [...new Set(raw.map(d=>d.owner))].sort((a,b)=>(ownerNames[a]||a).localeCompare(ownerNames[b]||b));
+  const sel2 = document.getElementById('fil-vendedor');
+  owners.forEach(o => { const op=document.createElement('option'); op.value=o; op.textContent=ownerNames[o]||o; sel2.append(op); });
+
+  const sel3 = document.getElementById('fil-motivo');
+  ['Financeiro','Sem retorno','Sem decisão','Concorrente','Desinteresse','Outros','Sem info'].forEach(m => {
+    const op=document.createElement('option'); op.value=m; op.textContent=m; sel3.append(op);
+  });
+}
+
+// Metrics
+function renderMetrics() {
+  const total = raw.length;
+  const noReturn = raw.filter(d=>classifyReason(d.reason)==='Sem retorno').length;
+  const financ = raw.filter(d=>classifyReason(d.reason)==='Financeiro').length;
+  const conc = raw.filter(d=>classifyReason(d.reason)==='Concorrente').length;
+  const noDecision = raw.filter(d=>classifyReason(d.reason)==='Sem decisão').length;
+  document.getElementById('metrics').innerHTML = `
+    <div class="metric"><div class="metric-label">Negócios perdidos</div><div class="metric-value c-purple">${total}</div><div class="metric-sub">200 mais recentes</div></div>
+    <div class="metric"><div class="metric-label">Sem retorno do lead</div><div class="metric-value c-amber">${Math.round(noReturn/total*100)}%</div><div class="metric-sub">${noReturn} cases</div></div>
+    <div class="metric"><div class="metric-label">Motivo financeiro</div><div class="metric-value c-red">${Math.round(financ/total*100)}%</div><div class="metric-sub">${financ} cases</div></div>
+    <div class="metric"><div class="metric-label">Perdido p/ concorrente</div><div class="metric-value c-purple">${Math.round(conc/total*100)}%</div><div class="metric-sub">${conc} cases</div></div>
+    <div class="metric"><div class="metric-label">Sem poder de decisão</div><div class="metric-value c-green">${Math.round(noDecision/total*100)}%</div><div class="metric-sub">${noDecision} cases</div></div>
+  `;
+}
+
+// Charts
+function renderCharts() {
+  // Vendedor
+  const vc = {};
+  raw.forEach(d => { const n=ownerNames[d.owner]||d.owner; vc[n]=(vc[n]||0)+1; });
+  const topV = Object.entries(vc).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  const maxV = topV[0][1];
+  document.getElementById('chart-vendedor').innerHTML = topV.map(([n,c])=>`
+    <div class="bar-row">
+      <div class="bar-label" title="${n}">${n}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.round(c/maxV*100)}%;background:rgba(108,99,255,0.5);color:#c8c3ff">${c}</div></div>
+    </div>`).join('');
+
+  // Motivo
+  const mc = {};
+  raw.forEach(d => { const k=classifyReason(d.reason); mc[k]=(mc[k]||0)+1; });
+  const topM = Object.entries(mc).sort((a,b)=>b[1]-a[1]);
+  const maxM = topM[0][1];
+  document.getElementById('chart-motivo').innerHTML = topM.map(([k,c])=>`
+    <div class="bar-row">
+      <div class="bar-label">${k}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.round(c/maxM*100)}%;background:${barColors[k]}33;color:${barColors[k]}">${c}</div></div>
+    </div>`).join('');
+}
+
+// Filters & sort
+function applyFilters() {
+  const q = document.getElementById('search').value.toLowerCase();
+  const pipe = document.getElementById('fil-pipeline').value;
+  const vend = document.getElementById('fil-vendedor').value;
+  const mot = document.getElementById('fil-motivo').value;
+  filteredData = raw.filter(d =>
+    (!q || d.name.toLowerCase().includes(q)) &&
+    (!pipe || d.pipeline === pipe) &&
+    (!vend || d.owner === vend) &&
+    (!mot || classifyReason(d.reason) === mot)
+  );
+  applySort();
+  currentPage = 1;
+  renderTable();
+}
+
+function applySort() {
+  filteredData.sort((a,b) => {
+    let va = a[sortCol]||''; let vb = b[sortCol]||'';
+    if (sortCol === 'owner') { va=ownerNames[a.owner]||''; vb=ownerNames[b.owner]||''; }
+    if (sortCol === 'pipeline') { va=ownerMap[a.pipeline]||''; vb=ownerMap[b.pipeline]||''; }
+    return va < vb ? sortDir : va > vb ? -sortDir : 0;
+  });
+}
+
+function renderTable() {
+  const total = filteredData.length;
+  const pages = Math.ceil(total/perPage)||1;
+  if (currentPage > pages) currentPage = pages;
+  const slice = filteredData.slice((currentPage-1)*perPage, currentPage*perPage);
+
+  document.getElementById('count-badge').textContent = `${total} resultado${total!==1?'s':''}`;
+  document.getElementById('pag-info').textContent = `Página ${currentPage} de ${pages}`;
+  document.getElementById('btn-prev').disabled = currentPage <= 1;
+  document.getElementById('btn-first').disabled = currentPage <= 1;
+  document.getElementById('btn-next').disabled = currentPage >= pages;
+  document.getElementById('btn-last').disabled = currentPage >= pages;
+
+  const pipeLabel = p => {
+    const map = {'636459123':'Inbound','636594463':'Field Sales','790861228':'Loja'};
+    const cls = {'636459123':'badge-inbound','636594463':'badge-field','790861228':'badge-loja'};
+    return `<span class="badge ${cls[p]||'badge-inbound'}">${map[p]||p}</span>`;
+  };
+
+  if (!slice.length) {
+    document.getElementById('tbody').innerHTML = '';
+    document.getElementById('empty').style.display = '';
+  } else {
+    document.getElementById('empty').style.display = 'none';
+    const cat = d => classifyReason(d.reason);
+    document.getElementById('tbody').innerHTML = slice.map(d => `
+      <tr>
+        <td style="min-width:180px">
+          <a class="church-name" href="https://app.hubspot.com/contacts/47354717/record/0-3/${d.id}" target="_blank">${d.name}</a>
+        </td>
+        <td style="white-space:nowrap">${ownerNames[d.owner]||d.owner}</td>
+        <td>${pipeLabel(d.pipeline)}</td>
+        <td style="font-size:11px;color:var(--dim)">${sourceMap[d.source]||d.source||'—'}</td>
+        <td class="date-cell">${formatDate(d.created)}</td>
+        <td class="date-cell">${formatDate(d.closed)}</td>
+        <td style="min-width:180px">
+          <div style="margin-bottom:4px"><span class="reason-tag ${reasonClass[cat(d)]}">${cat(d)}</span></div>
+          <span style="font-size:11px;color:var(--dim)">${d.reason !== '—' ? d.reason : ''}</span>
+        </td>
+      </tr>`).join('');
+  }
+
+  // update sort headers
+  document.querySelectorAll('th[data-col]').forEach(th => {
+    th.classList.toggle('sorted', th.dataset.col === sortCol);
+    const arrow = th.querySelector('.sort-arrow');
+    if (arrow) arrow.textContent = th.dataset.col === sortCol ? (sortDir === 1 ? ' ↑' : ' ↓') : ' ↕';
+  });
+}
+
+// Init
+populateSelects();
+renderMetrics();
+renderCharts();
+applySort();
+renderTable();
+
+document.getElementById('search').addEventListener('input', applyFilters);
+document.getElementById('fil-pipeline').addEventListener('change', applyFilters);
+document.getElementById('fil-vendedor').addEventListener('change', applyFilters);
+document.getElementById('fil-motivo').addEventListener('change', applyFilters);
+
+document.querySelectorAll('th[data-col]').forEach(th => {
+  th.addEventListener('click', () => {
+    if (sortCol === th.dataset.col) sortDir *= -1;
+    else { sortCol = th.dataset.col; sortDir = -1; }
+    applySort(); renderTable();
+  });
+});
+
+document.getElementById('btn-prev').addEventListener('click', () => { currentPage--; renderTable(); });
+document.getElementById('btn-next').addEventListener('click', () => { currentPage++; renderTable(); });
+document.getElementById('btn-first').addEventListener('click', () => { currentPage=1; renderTable(); });
+document.getElementById('btn-last').addEventListener('click', () => { currentPage=Math.ceil(filteredData.length/perPage); renderTable(); });
+</script>
+</body>
+</html>
